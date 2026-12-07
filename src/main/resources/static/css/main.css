@@ -1,0 +1,220 @@
+/* =========================================================
+   God's Gym – Tema Global (Dark/Light) para Bootstrap 5.3
+   ========================================================= */
+
+/* ---------------------------
+   0) Reset/Accesibilidad
+   --------------------------- */
+* { box-sizing: border-box; }
+:focus-visible { outline: 2px solid var(--gg-primary); outline-offset: 2px; }
+img { max-width: 100%; height: auto; }
+
+/* ---------------------------------------
+   1) Tokens del tema (DARK por defecto)
+   --------------------------------------- */
+:root,
+[data-bs-theme="dark"] {
+  color-scheme: dark;
+
+  /* Paleta base */
+  --gg-bg:        #0b0f14;
+  --gg-card:      #121822;
+  --gg-surface:   #0e141b;
+  --gg-text:      #e9eef5;
+  --gg-muted:     #9fb0c3;
+  --gg-border:    #1f2937;
+
+  /* Marca y estados */
+  --gg-primary:   #3b82f6;
+  --gg-ok:        #10b981;
+  --gg-warn:      #f59e0b;
+  --gg-danger:    #ef4444;
+
+  /* Extras UI */
+  --gg-hover:     #0f1720;
+  --gg-chip:      #0f1720;
+  --gg-shadow:    0 12px 30px rgba(0,0,0,.35);
+
+  /* Bootstrap bridge (mapea tokens -> CSS vars de BS) */
+  --bs-body-bg:           var(--gg-bg);
+  --bs-body-color:        var(--gg-text);
+  --bs-border-color:      var(--gg-border);
+  --bs-heading-color:     var(--gg-text);
+  --bs-link-color:        #6ee7b7;
+
+  --bs-primary:           var(--gg-primary);
+  --bs-primary-rgb:       59,130,246;
+
+  --bs-success:           var(--gg-ok);
+  --bs-warning:           var(--gg-warn);
+  --bs-danger:            var(--gg-danger);
+
+  --bs-card-bg:           var(--gg-card);
+  --bs-card-border-color: var(--gg-border);
+
+  --bs-navbar-color:      var(--gg-text);
+  --bs-navbar-toggler-icon-bg: none;
+}
+
+/* ---------------------------------------
+   2) Paleta LIGHT (cuando el toggle ponga
+      data-bs-theme="light" en <body>)
+   --------------------------------------- */
+[data-bs-theme="light"] {
+  color-scheme: light;
+
+  --gg-bg:        #f7fafc;
+  --gg-card:      #ffffff;
+  --gg-surface:   #f2f6fb;
+  --gg-text:      #0f172a;
+  --gg-muted:     #6b7280;
+  --gg-border:    #d6dee8;
+
+  --gg-primary:   #3b82f6;
+  --gg-ok:        #0ea5e9; /* un toque frío en light */
+  --gg-warn:      #d97706;
+  --gg-danger:    #dc2626;
+
+  --gg-hover:     #eef3fb;
+  --gg-chip:      #eef3fb;
+  --gg-shadow:    0 10px 24px rgba(2,6,23,.08);
+
+  --bs-body-bg:           var(--gg-bg);
+  --bs-body-color:        var(--gg-text);
+  --bs-border-color:      var(--gg-border);
+  --bs-heading-color:     var(--gg-text);
+  --bs-link-color:        #2563eb;
+
+  --bs-primary:           var(--gg-primary);
+  --bs-primary-rgb:       59,130,246;
+
+  --bs-success:           var(--gg-ok);
+  --bs-warning:           var(--gg-warn);
+  --bs-danger:            var(--gg-danger);
+
+  --bs-card-bg:           var(--gg-card);
+  --bs-card-border-color: var(--gg-border);
+
+  --bs-navbar-color:      var(--gg-text);
+}
+
+/* ---------------------------------------
+   3) Primitivos y utilidades coherentes
+   --------------------------------------- */
+
+body {
+  background: var(--gg-bg);
+  color: var(--gg-text);
+  font: 16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+}
+
+/* Navbar con blur agradable */
+.navbar {
+  backdrop-filter: blur(8px);
+  background: color-mix(in oklab, var(--gg-bg), transparent 30%);
+  border-bottom: 1px solid var(--gg-border) !important;
+}
+
+/* Tarjetas, sombras y hover */
+.card {
+  background: var(--gg-card);
+  border: 1px solid var(--gg-border);
+  border-radius: 16px;
+  box-shadow: var(--gg-shadow);
+}
+
+.card-hover {
+  transition: transform .25s ease, box-shadow .25s ease;
+}
+.card-hover:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 40px rgba(0,0,0,.18);
+}
+
+/* Botones de marca coherentes */
+.btn-brand {
+  --btn-bg: var(--gg-primary);
+  background: var(--btn-bg);
+  border-color: var(--btn-bg);
+  color: #fff;
+}
+.btn-brand:hover {
+  filter: brightness(1.05);
+  color: #fff;
+}
+.btn-outline-brand {
+  border-color: var(--gg-primary);
+  color: var(--gg-primary);
+  background: transparent;
+}
+.btn-outline-brand:hover {
+  background: var(--gg-primary);
+  color: #fff;
+}
+
+/* Textos suaves */
+.text-muted-2 { color: var(--gg-muted) !important; }
+
+/* Badges suaves/chips */
+.badge-soft,
+.badge.bg-brand-soft {
+  background: color-mix(in oklab, var(--gg-primary), transparent 85%);
+  color: var(--gg-primary);
+  border: 1px solid color-mix(in oklab, var(--gg-primary), var(--gg-border) 80%);
+  border-radius: 999px;
+}
+.badge.bg-brand-soft { padding: .45rem .65rem; }
+
+/* Chips neutrales */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  border-radius: 999px;
+  padding: .25rem .6rem;
+  background: var(--gg-chip);
+  border: 1px solid var(--gg-border);
+  color: var(--gg-muted);
+  font-size: .92rem;
+}
+
+/* Tablas (cabezera y hover suave) */
+.table thead th { color: color-mix(in oklab, var(--gg-text), white 30%) }
+.table-hover tbody tr:hover { background: var(--gg-hover); }
+
+/* Formularios */
+.form-control,
+.form-select {
+  background: var(--gg-surface);
+  color: var(--gg-text);
+  border-color: var(--gg-border);
+}
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--gg-primary);
+  box-shadow: 0 0 0 .25rem color-mix(in oklab, var(--gg-primary), transparent 80%);
+}
+
+/* Links */
+a { color: var(--bs-link-color); }
+a:hover { filter: brightness(1.1); }
+
+/* Hero decorativo opcional */
+.hero-bg {
+  position: fixed; inset: 0; pointer-events: none; z-index: -1;
+  background:
+    radial-gradient(1200px 600px at -10% -10%, color-mix(in oklab, #22d3ee, transparent 90%), transparent 60%),
+    radial-gradient(900px 500px at 110% 10%, color-mix(in oklab, var(--gg-primary), transparent 90%), transparent 60%);
+}
+
+/* Transición global de tema (suave) */
+html, body, .card, .navbar, .form-control, .form-select, .table, .btn {
+  transition: background-color .25s ease, color .25s ease, border-color .25s ease, box-shadow .25s ease;
+}
+
+/* Impresión (limpia) */
+@media print {
+  .navbar, .hero-bg, .btn, .badge, .chip { display: none !important; }
+  body { background: #fff; color: #000; }
+  .card { border-color: #ddd; box-shadow: none; }
+}

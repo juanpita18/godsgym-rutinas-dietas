@@ -1,0 +1,184 @@
+<!— templates/fragments/registros.html —>
+<!— Filtros —>
+<section th:fragment="filtrosRegistros(actionUrl, fDesde, fHasta, resultadoCantidad)">
+    <div class="card border-0 shadow-smooth mb-3">
+        <div class="card-body">
+            <form class="row g-3 align-items-end" th:action="${actionUrl}" method="get" id="filtrosForm">
+                <div class="col-12 col-md-3">
+                    <label class="form-label fw-semibold" for="desde">Desde</label>
+                    <input type="date" class="form-control" name="desde" id="desde" th:value="${fDesde}">
+                </div>
+                <div class="col-12 col-md-3">
+                    <label class="form-label fw-semibold" for="hasta">Hasta</label>
+                    <input type="date" class="form-control" name="hasta" id="hasta" th:value="${fHasta}">
+                </div>
+                <div class="col-12 col-md-6 d-flex flex-wrap gap-2">
+                    <div class="btn-group" role="group">
+                        <button class="btn btn-outline-secondary" type="button" data-range="7">Últimos 7 días</button>
+                        <button class="btn btn-outline-secondary" type="button" data-range="30">30 días</button>
+                        <button class="btn btn-outline-secondary" type="button" data-range="90">90 días</button>
+                    </div>
+                    <button class="btn btn-brand ms-auto" type="submit">
+                        <i class="bi bi-funnel me-1"></i> Aplicar filtro
+                    </button>
+                    <a class="btn btn-outline-brand" th:href="${actionUrl}">Limpiar</a>
+                    <span class="ms-auto badge bg-brand-soft align-self-center px-3 py-2">
+            <i class="bi bi-list-check me-1"></i>
+            Resultados: <strong th:text="${resultadoCantidad != null ? resultadoCantidad : 0}">0</strong>
+          </span>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+
+<!— Tabla resumen —>
+<section th:fragment="tablaRegistros(registros)">
+    <div class="card border-0 shadow-smooth mb-3" th:if="${registros != null and !#lists.isEmpty(registros)}">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span class="fw-semibold"><i class="bi bi-list-ul me-1"></i> Historial</span>
+            <span class="badge bg-brand-soft" th:text="${#lists.size(registros)} + ' registros'">0 registros</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0" id="tablaRegistros">
+                    <thead>
+                    <tr>
+                        <th style="min-width:130px">Fecha</th>
+                        <th style="min-width:120px">Peso</th>
+                        <th style="min-width:120px">Altura</th>
+                        <th>Objetivo</th>
+                        <th>Rutina</th>
+                        <th>Dieta</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="r : ${registros}">
+                        <td th:text="${r.fecha}">—</td>
+                        <td th:text="${r.pesoActual != null ? #numbers.formatDecimal(r.pesoActual,1,1) + ' kg' : '—'}">—</td>
+                        <td th:text="${r.alturaActual != null ? #numbers.formatDecimal(r.alturaActual,1,2) + ' m' : '—'}">—</td>
+                        <td th:text="${r.objetivoAlMomento != null ? r.objetivoAlMomento : '—'}">—</td>
+                        <td th:text="${r.rutinaCliente != null and r.rutinaCliente.rutina != null ? r.rutinaCliente.rutina.nombre : '—'}">—</td>
+                        <td th:text="${r.dietaCliente  != null and r.dietaCliente.dieta  != null ? r.dietaCliente.dieta.nombre  : '—'}">—</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!— Detalles por registro (rutina + dieta) —>
+<section th:fragment="detallesRegistros(registros)">
+    <div class="d-grid gap-3" th:if="${registros != null and !#lists.isEmpty(registros)}">
+        <article class="card border-0 shadow-smooth" th:each="rp : ${registros}">
+            <div class="card-header bg-transparent d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div class="fw-semibold" th:text="|Registro del ${rp.fecha}|">Registro</div>
+                <div class="d-flex flex-wrap gap-2">
+          <span class="badge bg-brand-soft px-3 py-2" th:if="${rp.pesoActual != null}">
+            Peso: <strong th:text="${#numbers.formatDecimal(rp.pesoActual,1,1)}">—</strong> kg
+          </span>
+                    <span class="badge bg-brand-soft px-3 py-2" th:if="${rp.alturaActual != null}">
+            Altura: <strong th:text="${#numbers.formatDecimal(rp.alturaActual,1,2)}">—</strong> m
+          </span>
+                    <span class="badge bg-brand-soft px-3 py-2" th:if="${rp.objetivoAlMomento != null}">
+            Objetivo: <strong th:text="${rp.objetivoAlMomento}">—</strong>
+          </span>
+                </div>
+            </div>
+
+            <div class="card-body">
+                <div class="row g-3">
+                    <!— Rutina —>
+                    <div class="col-12 col-lg-6">
+                        <div class="border rounded-3 p-3 h-100">
+                            <div class="fw-semibold mb-1"><i class="bi bi-activity me-2"></i>Rutina</div>
+                            <div th:if="${rp.rutinaCliente != null}">
+                                <div class="mb-1">
+                                    <span class="fw-semibold" th:text="${rp.rutinaCliente.rutina != null ? rp.rutinaCliente.rutina.nombre : '—'}">—</span>
+                                    <small class="text-muted-2" th:if="${rp.rutinaCliente.fechaAsignacion != null}">
+                                        · asignada el <span th:text="${rp.rutinaCliente.fechaAsignacion}">—</span>
+                                    </small>
+                                </div>
+                                <div class="text-muted-2 mb-2" th:if="${rp.rutinaCliente.rutina != null and rp.rutinaCliente.rutina.tipoObjetivo != null}">
+                                    <i class="bi bi-bullseye me-1"></i>
+                                    <span th:text="${rp.rutinaCliente.rutina.tipoObjetivo}">—</span>
+                                </div>
+                                <p class="mb-0" th:if="${rp.rutinaCliente.rutina != null and rp.rutinaCliente.rutina.descripcion != null}"
+                                   th:text="${rp.rutinaCliente.rutina.descripcion}">—</p>
+                                <p class="mb-0 text-muted-2" th:if="${rp.rutinaCliente.rutina == null or rp.rutinaCliente.rutina.descripcion == null}">
+                                    Sin descripción.
+                                </p>
+                            </div>
+                            <div th:if="${rp.rutinaCliente == null}" class="text-muted-2">Sin rutina asociada.</div>
+                        </div>
+                    </div>
+
+                    <!— Dieta —>
+                    <div class="col-12 col-lg-6">
+                        <div class="border rounded-3 p-3 h-100">
+                            <div class="fw-semibold mb-2"><i class="bi bi-egg-fried me-2"></i>Dieta</div>
+
+                            <div th:if="${rp.dietaCliente != null}">
+                                <div class="mb-1">
+                                    <span class="fw-semibold" th:text="${rp.dietaCliente.dieta != null ? rp.dietaCliente.dieta.nombre : '—'}">—</span>
+                                    <small class="text-muted-2" th:if="${rp.dietaCliente.fechaAsignacion != null}">
+                                        · asignada el <span th:text="${rp.dietaCliente.fechaAsignacion}">—</span>
+                                    </small>
+                                </div>
+                                <div class="text-muted-2 mb-2" th:if="${rp.dietaCliente.dieta != null and rp.dietaCliente.dieta.tipoObjetivo != null}">
+                                    <i class="bi bi-bullseye me-1"></i>
+                                    <span th:text="${rp.dietaCliente.dieta.tipoObjetivo}">—</span>
+                                </div>
+                                <div class="d-flex flex-wrap gap-2 mb-2" th:if="${rp.dietaCliente.dieta != null}">
+                  <span class="badge rounded-pill text-bg-secondary">
+                    Kcal: <strong th:text="${rp.dietaCliente.dieta.caloriasTotales != null ? rp.dietaCliente.dieta.caloriasTotales : 0}">0</strong>
+                  </span>
+                                    <span class="badge rounded-pill text-bg-secondary">
+                    P: <strong th:text="${rp.dietaCliente.dieta.proteinas != null ? rp.dietaCliente.dieta.proteinas : 0}">0</strong> g
+                  </span>
+                                    <span class="badge rounded-pill text-bg-secondary">
+                    C: <strong th:text="${rp.dietaCliente.dieta.carbohidratos != null ? rp.dietaCliente.dieta.carbohidratos : 0}">0</strong> g
+                  </span>
+                                    <span class="badge rounded-pill text-bg-secondary">
+                    G: <strong th:text="${rp.dietaCliente.dieta.grasas != null ? rp.dietaCliente.dieta.grasas : 0}">0</strong> g
+                  </span>
+                                </div>
+
+                                <!— Agrupado por comida —>
+                                <th:block th:with="adList=${rp.dietaCliente.dieta != null ? rp.dietaCliente.dieta.alimentos : T(java.util.Collections).emptyList()},
+                                   comidasOrden=${T(java.util.Arrays).asList('DESAYUNO','ALMUERZO','MERIENDA','CENA')}">
+                                    <div th:if="${adList != null and !#lists.isEmpty(adList)}">
+                                        <div class="mb-2" th:each="comida : ${comidasOrden}"
+                                             th:with="fila=${adList.?[comidaDelDia != null and comidaDelDia.name() == #vars.comida]}">
+                                            <div class="text-uppercase fw-semibold text-muted small mb-1" th:if="${fila != null and !#lists.isEmpty(fila)}"
+                                                 th:text="${comida}">COMIDA</div>
+                                            <ul class="mb-2 ps-3">
+                                                <li th:each="ad : ${fila}" th:with="q=${ad.cantidadGramos}">
+                          <span th:if="${q != null}">
+                            <span th:text="${#numbers.formatDecimal(q,1,0)}">0</span> g <span>·</span>
+                          </span>
+                                                    <span th:text="${ad.alimento != null ? ad.alimento.nombre : '—'}">Alimento</span>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                    <div class="text-muted-2" th:if="${adList == null or #lists.isEmpty(adList)}">
+                                        Sin alimentos listados para esta dieta.
+                                    </div>
+                                </th:block>
+                            </div>
+
+                            <div th:if="${rp.dietaCliente == null}" class="text-muted-2">Sin dieta asociada.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </article>
+    </div>
+
+    <div class="alert alert-secondary"
+         th:if="${registros == null or #lists.isEmpty(registros)}">
+        <i class="bi bi-info-circle me-1"></i> No hay registros en el rango seleccionado.
+    </div>
+</section>

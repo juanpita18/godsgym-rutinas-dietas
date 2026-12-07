@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Mis registros — God’s Gym')}"></head>
+<body>
+<nav th:replace="~{fragments/navbar :: navbar}"></nav>
+
+<main class="container py-4">
+
+    <!-- Encabezado -->
+    <header class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-3">
+        <div class="d-flex align-items-center gap-3">
+            <!-- Avatar simple (icono) -->
+            <span class="avatar-lg" aria-hidden="true"><i class="bi bi-person-fill"></i></span>
+
+            <div>
+                <h1 class="h5 fw-semibold m-0 d-flex align-items-center gap-2">
+                    <i class="bi bi-clipboard2-pulse"></i> Mis registros
+                </h1>
+                <p class="text-muted-2 m-0">
+                    <i class="bi bi-house-door me-1"></i>
+                    <strong>Mi plan</strong>
+                </p>
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-brand" th:href="@{/cliente}">
+                <i class="bi bi-arrow-left me-1"></i> Volver
+            </a>
+            <button class="btn btn-outline-secondary" id="btnPrint">
+                <i class="bi bi-printer me-1"></i> Imprimir
+            </button>
+            <button class="btn btn-outline-secondary" id="btnExport">
+                <i class="bi bi-filetype-csv me-1"></i> Exportar CSV
+            </button>
+        </div>
+    </header>
+
+    <!-- Filtros -->
+    <section class="card border-0 shadow-smooth mb-3">
+        <div class="card-body">
+            <form class="row g-3 align-items-end" th:action="@{/cliente/registros}" method="get" id="filtrosForm">
+                <div class="col-12 col-md-3">
+                    <label class="form-label fw-semibold" for="desde">Desde</label>
+                    <input type="date" class="form-control" name="desde" id="desde" th:value="${fDesde}">
+                </div>
+                <div class="col-12 col-md-3">
+                    <label class="form-label fw-semibold" for="hasta">Hasta</label>
+                    <input type="date" class="form-control" name="hasta" id="hasta" th:value="${fHasta}">
+                </div>
+
+                <div class="col-12 col-md-6">
+                    <div class="d-flex flex-wrap gap-2">
+                        <div class="btn-group" role="group" aria-label="Rangos rápidos">
+                            <button class="btn btn-outline-secondary" type="button" data-range="7">Últimos 7 días</button>
+                            <button class="btn btn-outline-secondary" type="button" data-range="30">30 días</button>
+                            <button class="btn btn-outline-secondary" type="button" data-range="90">90 días</button>
+                        </div>
+
+                        <button class="btn btn-brand ms-auto" type="submit">
+                            <i class="bi bi-funnel me-1"></i> Aplicar filtro
+                        </button>
+                        <a class="btn btn-outline-brand" th:href="@{/cliente/registros}">Limpiar</a>
+
+                        <span class="ms-auto badge bg-brand-soft align-self-center px-3 py-2">
+              <i class="bi bi-list-check me-1"></i>
+              Resultados:
+              <strong th:text="${resultadoCantidad != null ? resultadoCantidad : (registros != null ? #lists.size(registros) : 0)}">0</strong>
+            </span>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <!-- ======= GRÁFICA + IMC ======= -->
+    <section class="mb-3" th:if="${registros != null and !#lists.isEmpty(registros)}">
+        <div class="row g-3">
+            <!-- Gráfica -->
+            <div class="col-12 col-lg-8">
+                <div class="card border-0 shadow-smooth h-100">
+                    <div class="card-header"><i class="bi bi-activity me-1"></i> Evolución de peso</div>
+                    <div class="card-body">
+                        <div class="chart-wrap">
+                            <canvas id="chartPeso" aria-label="Evolución de peso" role="img"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tarjeta IMC -->
+            <div class="col-12 col-lg-4">
+                <div class="card border-0 shadow-smooth h-100">
+                    <div class="card-header"><i class="bi bi-body-text me-1"></i> IMC</div>
+                    <div class="card-body">
+                        <div class="d-flex align-items-start justify-content-between">
+                            <div>
+                                <div class="text-muted-2 small">Último registro válido</div>
+                                <div class="display-6 fw-semibold" id="imcValor">—</div>
+                                <div class="small text-muted-2" id="imcDetalle">Altura — · Peso —</div>
+                            </div>
+                            <span class="badge rounded-pill px-3 py-2" id="imcEstado">—</span>
+                        </div>
+
+                        <div class="imc-range my-3" aria-hidden="true">
+                            <div class="imc-bar" id="imcRangoBar" style="width:0%"></div>
+                            <div class="imc-scale d-flex justify-content-between small text-muted-2">
+                                <span>&lt;18.5</span><span>25</span><span>30</span><span>40</span>
+                            </div>
+                        </div>
+
+                        <ul class="small text-muted-2 mb-0">
+                            <li>&lt; 18.5: Bajo peso</li>
+                            <li>18.5–24.9: Normal</li>
+                            <li>25–29.9: Sobrepeso</li>
+                            <li>≥ 30: Obesidad</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Tabla resumen -->
+    <section class="card border-0 shadow-smooth mb-3" th:if="${registros != null and !#lists.isEmpty(registros)}">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span class="fw-semibold"><i class="bi bi-list-ul me-1"></i> Historial</span>
+            <span class="badge bg-brand-soft" th:text="${#lists.size(registros)} + ' registros'">0 registros</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0" id="tablaRegistros">
+                    <caption class="visually-hidden">Historial de mis registros</caption>
+                    <thead>
+                    <tr>
+                        <th style="min-width:130px">Fecha</th>
+                        <th style="min-width:120px">Peso</th>
+                        <th style="min-width:120px">Altura</th>
+                        <th>Objetivo</th>
+                        <th>Rutina</th>
+                        <th>Dieta</th>
+                        <th class="text-end" style="width:120px">Detalles</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <!-- data-fecha / data-peso / data-altura para JS -->
+                    <tr th:each="r, it : ${registros}"
+                        th:attr="data-fecha=${r.fecha}, data-peso=${r.pesoActual}, data-altura=${r.alturaActual}">
+                        <td th:text="${r.fecha}">2025-01-01</td>
+                        <td th:text="${r.pesoActual != null ? #numbers.formatDecimal(r.pesoActual,1,1) + ' kg' : '-'}">-</td>
+                        <td th:text="${r.alturaActual != null ? #numbers.formatDecimal(r.alturaActual,1,2) + ' m' : '-'}">-</td>
+                        <td th:text="${r.objetivoAlMomento != null ? r.objetivoAlMomento : '-'}">-</td>
+                        <td th:text="${r.rutinaCliente != null and r.rutinaCliente.rutina != null ? r.rutinaCliente.rutina.nombre : '-'}">-</td>
+                        <td th:text="${r.dietaCliente  != null and r.dietaCliente.dieta  != null ? r.dietaCliente.dieta.nombre  : '-'}">-</td>
+                        <td class="text-end">
+                            <button class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1"
+                                    type="button"
+                                    data-bs-toggle="collapse"
+                                    th:attr="data-bs-target=${'#det-' + it.index}"
+                                    aria-expanded="false" th:aria-controls="${'det-' + it.index}">
+                                <i class="bi bi-chevron-down" aria-hidden="true"></i>
+                                <span>Ver</span>
+                            </button>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- Detalles por registro (colapsables) -->
+    <section class="d-grid gap-3" th:if="${registros != null and !#lists.isEmpty(registros)}">
+        <div th:each="rp, it : ${registros}" class="w-100">
+            <div th:attr="id=${'det-' + it.index}" class="collapse">
+                <article class="card border-0 shadow-smooth">
+                    <div class="card-body">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom pb-2 mb-3">
+                            <h2 class="h6 m-0" th:text="|Registro del ${rp.fecha}|">Registro</h2>
+                            <div class="d-flex flex-wrap gap-2">
+                <span class="badge bg-brand-soft px-3 py-2" th:if="${rp.pesoActual != null}">
+                  Peso: <strong class="ms-1" th:text="${#numbers.formatDecimal(rp.pesoActual,1,1)}">-</strong> kg
+                </span>
+                                <span class="badge bg-brand-soft px-3 py-2" th:if="${rp.alturaActual != null}">
+                  Altura: <strong class="ms-1" th:text="${#numbers.formatDecimal(rp.alturaActual,1,2)}">-</strong> m
+                </span>
+                                <span class="badge bg-brand-soft px-3 py-2" th:if="${rp.objetivoAlMomento != null}">
+                  Objetivo: <strong class="ms-1" th:text="${rp.objetivoAlMomento}">-</strong>
+                </span>
+                            </div>
+                        </div>
+
+                        <div class="row g-3">
+                            <!-- IZQUIERDA: Rutina semanal (detallada) -->
+                            <div class="col-12 col-lg-6">
+                                <h3 class="h6 d-flex align-items-center gap-2 mb-3">
+                                    <i class="bi bi-calendar-week"></i> Rutina semanal (detallada)
+                                </h3>
+
+                                <th:block th:with="
+                  dias=${'LUNES,MARTES,MIERCOLES,JUEVES,VIERNES'.split(',')},
+                  plan=${rutinasActivas}
+                ">
+                                    <div class="d-grid gap-3">
+                                        <th:block th:each="dia : ${dias}">
+                                            <th:block th:with="
+                        rcList=${plan != null ? plan.?[diaSemana != null and diaSemana.toString() == #vars.dia] : null},
+                        rc=${rcList != null and !#lists.isEmpty(rcList) ? rcList.get(0) : null}
+                      ">
+                                                <div class="card border-0 shadow-sm">
+                                                    <div class="card-body">
+                                                        <div class="text-uppercase small fw-semibold text-muted mb-1" th:text="${dia}">DIA</div>
+
+                                                        <div class="fw-semibold"
+                                                             th:text="${rc != null && rc.rutina != null ? rc.rutina.nombre : '—'}">Rutina</div>
+
+                                                        <div class="text-muted-2 mb-2">
+                                                            Día:
+                                                            <span th:text="${rc != null && rc.diaSemana != null ? rc.diaSemana : '—'}">—</span>
+                                                            <span th:if="${rc != null && rc.fechaAsignacion != null}"> · asignada el
+                                <span th:text="${rc.fechaAsignacion}">—</span>
+                              </span>
+                                                        </div>
+
+                                                        <span class="badge bg-brand-soft px-3 py-2 mb-2"
+                                                              th:if="${rc != null && rc.rutina != null && rc.rutina.tipoObjetivo != null}"
+                                                              th:text="|Objetivo: ${rc.rutina.tipoObjetivo}|">Objetivo</span>
+
+                                                        <p class="text-muted-2 mb-0"
+                                                           th:if="${rc != null && rc.rutina != null && rc.rutina.descripcion != null}"
+                                                           th:text="${rc.rutina.descripcion}">Descripción</p>
+
+                                                        <div class="text-muted-2" th:if="${rc == null}">
+                                                            Sin rutina asignada para este día.
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </th:block>
+                                        </th:block>
+                                    </div>
+                                </th:block>
+                            </div>
+
+                            <!-- DERECHA: Dieta -->
+                            <div class="col-12 col-lg-6">
+                                <h3 class="h6">Dieta</h3>
+
+                                <div th:if="${rp.dietaCliente != null}">
+                                    <div class="fw-semibold"
+                                         th:text="${rp.dietaCliente.dieta != null ? rp.dietaCliente.dieta.nombre : '—'}">Dieta</div>
+                                    <div class="text-muted-2 mb-2" th:if="${rp.dietaCliente.fechaAsignacion != null}">
+                                        Asignada el <span th:text="${rp.dietaCliente.fechaAsignacion}">—</span>
+                                    </div>
+
+                                    <div class="d-flex flex-wrap gap-2 mb-2" th:if="${rp.dietaCliente.dieta != null}">
+                    <span class="badge bg-brand-soft px-3 py-2" th:if="${rp.dietaCliente.dieta.tipoObjetivo != null}"
+                          th:text="|Objetivo: ${rp.dietaCliente.dieta.tipoObjetivo}|">Objetivo</span>
+                                        <span class="badge bg-brand-soft px-3 py-2">Kcal:
+                      <strong class="ms-1" th:text="${rp.dietaCliente.dieta.caloriasTotales != null ? rp.dietaCliente.dieta.caloriasTotales : 0}">0</strong>
+                    </span>
+                                        <span class="badge bg-brand-soft px-3 py-2">P:
+                      <strong class="ms-1" th:text="${rp.dietaCliente.dieta.proteinas != null ? rp.dietaCliente.dieta.proteinas : 0}">0</strong> g
+                    </span>
+                                        <span class="badge bg-brand-soft px-3 py-2">C:
+                      <strong class="ms-1" th:text="${rp.dietaCliente.dieta.carbohidratos != null ? rp.dietaCliente.dieta.carbohidratos : 0}">0</strong> g
+                    </span>
+                                        <span class="badge bg-brand-soft px-3 py-2">G:
+                      <strong class="ms-1" th:text="${rp.dietaCliente.dieta.grasas != null ? rp.dietaCliente.dieta.grasas : 0}">0</strong> g
+                    </span>
+                                    </div>
+
+                                    <!-- Alimentos agrupados por comida -->
+                                    <th:block th:with="
+                    adList=${(rp.dietaCliente != null and rp.dietaCliente.dieta != null) ? rp.dietaCliente.dieta.alimentos : null},
+                    comidasOrden=${'DESAYUNO,ALMUERZO,MERIENDA,CENA'.split(',')}
+                  ">
+                                        <div class="table-responsive" th:if="${adList != null and !#lists.isEmpty(adList)}">
+                                            <table class="table table-sm align-middle mb-0">
+                                                <thead>
+                                                <tr>
+                                                    <th style="width:160px">Comida</th>
+                                                    <th>Alimento</th>
+                                                    <th style="width:160px">Cantidad</th>
+                                                </tr>
+                                                </thead>
+                                                <tbody>
+                                                <th:block th:each="comida : ${comidasOrden}">
+                                                    <th:block th:with="fila=${adList.?[comidaDelDia != null and comidaDelDia.toString() == #vars.comida]}">
+                                                        <tr class="table-active" th:if="${fila != null and !#lists.isEmpty(fila)}">
+                                                            <td th:text="${comida}" colspan="3">COMIDA</td>
+                                                        </tr>
+                                                        <tr th:each="ad : ${fila}">
+                                                            <td></td>
+                                                            <td th:text="${ad.alimento != null ? ad.alimento.nombre : '—'}">Alimento</td>
+                                                            <td>
+                                                                <th:block th:with="q=${ad.cantidadGramos}">
+                                  <span th:if="${q != null}">
+                                    <span th:text="${#numbers.formatDecimal(q,1,0)}">0</span> g
+                                  </span>
+                                                                    <span th:if="${q == null}" class="text-muted-2">—</span>
+                                                                </th:block>
+                                                            </td>
+                                                        </tr>
+                                                    </th:block>
+                                                </th:block>
+                                                </tbody>
+                                            </table>
+                                        </div>
+
+                                        <div class="text-muted-2" th:if="${adList == null or #lists.isEmpty(adList)}">
+                                            Sin alimentos configurados en esta dieta.
+                                        </div>
+                                    </th:block>
+                                </div>
+
+                                <div th:if="${rp.dietaCliente == null}" class="text-muted-2">
+                                    Sin dieta asociada a este registro.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <!-- Sin registros -->
+    <div class="alert alert-secondary" th:if="${registros == null or #lists.isEmpty(registros)}">
+        <i class="bi bi-info-circle me-1"></i> No hay registros en el rango seleccionado.
+    </div>
+
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const desde = document.getElementById('desde');
+      const hasta = document.getElementById('hasta');
+      const btnPrint = document.getElementById('btnPrint');
+      const btnExport = document.getElementById('btnExport');
+      const tabla = document.getElementById('tablaRegistros');
+
+      // Imprimir
+      btnPrint?.addEventListener('click', () => window.print());
+
+      // Exportar CSV (sin columna Detalles)
+      btnExport?.addEventListener('click', () => {
+        if (!tabla) return;
+        const rows = Array.from(tabla.querySelectorAll('tr'));
+        const csv = rows.map(row =>
+          Array.from(row.querySelectorAll('th,td'))
+            .slice(0, 6)
+            .map(cell => `"${cell.innerText.replace(/\s+/g,' ').trim().replace(/"/g,'""')}"`)
+            .join(',')
+        ).join('\n');
+
+        const blob = new Blob([csv], {type: 'text/csv;charset=utf-8;'});
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'mis_registros.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      });
+
+      // Sincroniza min/max fechas
+      function syncMinMax() {
+        if (desde && hasta) {
+          if (hasta.value && desde.value && hasta.value < desde.value) hasta.value = desde.value;
+          hasta.min = desde.value || '';
+        }
+      }
+      desde?.addEventListener('change', syncMinMax);
+      hasta?.addEventListener('change', syncMinMax);
+      syncMinMax();
+
+      // Rangos rápidos
+      document.querySelectorAll('[data-range]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const days = parseInt(btn.getAttribute('data-range'), 10);
+          const today = new Date();
+          const end = today.toISOString().slice(0,10);
+          const startDate = new Date(today);
+          startDate.setDate(today.getDate() - (days - 1));
+          const start = startDate.toISOString().slice(0,10);
+          if (desde) desde.value = start;
+          if (hasta) hasta.value = end;
+        });
+      });
+
+      // Botón Ver/Ocultar (chevron + texto)
+      document.querySelectorAll('button[data-bs-toggle="collapse"]').forEach(btn => {
+        const targetSel = btn.getAttribute('data-bs-target');
+        const target = targetSel ? document.querySelector(targetSel) : null;
+        if (!target) return;
+
+        const icon = btn.querySelector('i.bi');
+        const label = btn.querySelector('span');
+
+        target.addEventListener('show.bs.collapse', () => {
+          label && (label.textContent = 'Ocultar');
+          icon && icon.classList.replace('bi-chevron-down', 'bi-chevron-up');
+          btn.setAttribute('aria-expanded', 'true');
+        });
+
+        target.addEventListener('hide.bs.collapse', () => {
+          label && (label.textContent = 'Ver');
+          icon && icon.classList.replace('bi-chevron-up', 'bi-chevron-down');
+          btn.setAttribute('aria-expanded', 'false');
+        });
+      });
+
+      // ===== Construir datos (fecha, peso, altura) desde la tabla =====
+      const filas = Array.from(document.querySelectorAll('#tablaRegistros tbody tr'))
+        .map(tr => {
+          const f = tr.getAttribute('data-fecha');
+          const pStr = tr.getAttribute('data-peso');
+          const aStr = tr.getAttribute('data-altura');
+          const peso = (pStr === null || pStr === '' || pStr === 'null') ? null : Number(pStr);
+          const altura = (aStr === null || aStr === '' || aStr === 'null') ? null : Number(aStr);
+          return { fecha: f, peso, altura };
+        })
+        .filter(r => r.fecha);
+
+      // Orden por fecha asc
+      filas.sort((a,b) => new Date(a.fecha) - new Date(b.fecha));
+
+      // Datos para gráfico
+      const labels = filas.map(r => r.fecha);
+      const pesos  = filas.map(r => r.peso);
+
+      // Regresión lineal para tendencia
+      const xs = pesos.map((_, i) => i).filter(i => pesos[i] != null);
+      const ys = xs.map(i => pesos[i]);
+      const n  = xs.length;
+      let slope = 0, intercept = null;
+      if (n >= 2) {
+        const sumX  = xs.reduce((a,b)=>a+b,0);
+        const sumY  = ys.reduce((a,b)=>a+b,0);
+        const sumXY = xs.reduce((a,b,i)=>a + b*ys[i], 0);
+        const sumX2 = xs.reduce((a,b)=>a + b*b, 0);
+        slope = (n*sumXY - sumX*sumY) / (n*sumX2 - sumX*sumX);
+        intercept = (sumY - slope*sumX) / n;
+      }
+      const tendencia = pesos.map((v,i) => (intercept==null ? null : slope*i + intercept));
+
+      // Rango Y con padding
+      const vals = pesos.filter(v => v != null);
+      const yMin = vals.length ? Math.min(...vals) : 0;
+      const yMax = vals.length ? Math.max(...vals) : 1;
+      const pad  = Math.max((yMax - yMin) * 0.1, 1);
+
+      // Pintar chart
+      const ctx = document.getElementById('chartPeso');
+      if (ctx && labels.length) {
+        new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [
+              { label: 'Peso (kg)', data: pesos, spanGaps: true, tension: 0.2, pointRadius: 3 },
+              { label: 'Tendencia', data: tendencia, spanGaps: true, borderDash: [6,6], pointRadius: 0 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'top' }, tooltip: { mode: 'index', intersect: false } },
+            interaction: { mode: 'index', intersect: false },
+            layout: { padding: { top: 4, bottom: 4 } },
+            scales: {
+              x: { ticks: { autoSkip: true, maxRotation: 0 } },
+              y: { title: { display: true, text: 'kg' }, min: yMin - pad, max: yMax + pad }
+            }
+          }
+        });
+      }
+
+      // ===== IMC: último registro con peso y altura válidos =====
+      const ultimoValido = [...filas].reverse().find(r => r.peso != null && r.altura != null && r.altura > 0);
+      const elValor = document.getElementById('imcValor');
+      const elEstado = document.getElementById('imcEstado');
+      const elDetalle = document.getElementById('imcDetalle');
+      const elBar = document.getElementById('imcRangoBar');
+
+      if (ultimoValido && elValor && elEstado && elDetalle && elBar) {
+        const { peso, altura } = ultimoValido;
+        const imc = peso / (altura * altura);
+        const imcRed = Math.round(imc * 10) / 10;
+
+        let estado = '—', clase = 'text-bg-secondary';
+        if (imc < 18.5)      { estado = 'Bajo peso'; clase = 'imc--low'; }
+        else if (imc < 25)   { estado = 'Normal';    clase = 'imc--normal'; }
+        else if (imc < 30)   { estado = 'Sobrepeso'; clase = 'imc--high'; }
+        else                 { estado = 'Obesidad';  clase = 'imc--obese'; }
+
+        elValor.textContent = isFinite(imcRed) ? imcRed : '—';
+        elEstado.textContent = estado;
+        elEstado.classList.add('px-3','py-2','rounded-pill', clase);
+        elDetalle.textContent = `Altura ${altura.toFixed(2)} m · Peso ${peso.toFixed(1)} kg`;
+
+        // Barra: mapeo 0–40
+        const pct = Math.max(0, Math.min(40, imc)) / 40 * 100;
+        elBar.style.width = pct + '%';
+        elBar.classList.add(clase);
+      } else {
+        elValor && (elValor.textContent = '—');
+        elEstado && (elEstado.textContent = 'Sin datos');
+        elDetalle && (elDetalle.textContent = 'Registra peso y altura para calcular el IMC');
+      }
+    });
+</script>
+
+<style>
+    .text-muted-2{ color: var(--muted); }
+
+    /* Avatar simple (icono) */
+    .avatar-lg{
+      width:56px; height:56px; flex:0 0 56px;
+      border-radius:50%;
+      display:inline-flex; align-items:center; justify-content:center;
+      background: var(--bs-gray-200,#e9ecef);
+      color: var(--bs-gray-700,#495057);
+      box-shadow: 0 2px 6px rgba(0,0,0,.08);
+    }
+    .avatar-lg .bi{ font-size:26px; line-height:1; }
+
+    /* Contenedor de la gráfica con alto controlado */
+    .chart-wrap{
+      position: relative;
+      width: 100%;
+      height: 260px;
+      max-height: 260px;
+    }
+    @media (min-width: 992px){
+      .chart-wrap{ height: 220px; max-height: 220px; }
+    }
+
+    /* Tarjeta IMC */
+    .imc-range{
+      position: relative;
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: #eee;
+      overflow: hidden;
+    }
+    .imc-bar{
+      height: 100%;
+      width: 0%;
+      transition: width .4s ease;
+      background: #6c757d;
+    }
+    .imc--low    { background: #0dcaf0 !important; color:#052c65 !important; }
+    .imc--normal { background: #20c997 !important; color:#053b2f !important; }
+    .imc--high   { background: #ffc107 !important; color:#5a4100 !important; }
+    .imc--obese  { background: #dc3545 !important; color:#fff !important; }
+
+    /* Imprimir */
+    @media print {
+      nav, footer, #filtrosForm .btn, #btnExport, #btnPrint { display: none !important; }
+      .card, .table { box-shadow: none !important; }
+      body { background: #fff !important; color: #000 !important; }
+      .badge { border: 1px solid #ccc; }
+      .collapse { display: block !important; height: auto !important; visibility: visible !important; }
+      .collapsing { height: auto !important; }
+      .chart-wrap{ height: 180px !important; max-height: 180px !important; }
+    }
+</style>
+
+</body>
+</html>

@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="https://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/head :: head('Clientes — God’s Gym')}"></head>
+<body>
+<nav th:replace="~{fragments/navbar :: navbar}"></nav>
+
+<main class="container py-4">
+    <!-- Encabezado -->
+    <div class="d-flex align-items-end justify-content-between flex-wrap gap-2 mb-3">
+        <div>
+            <h1 class="h4 fw-semibold mb-1">
+                <i class="bi bi-people me-2"></i>Clientes
+            </h1>
+            <div class="text-muted-2">
+                <span th:text="|${clientes != null ? #lists.size(clientes) : 0} resultados|">0 resultados</span>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <button class="btn btn-outline-secondary" id="btnPrint">
+                <i class="bi bi-printer me-1"></i> Imprimir
+            </button>
+            <button class="btn btn-outline-secondary" id="btnExport">
+                <i class="bi bi-filetype-csv me-1"></i> Exportar CSV
+            </button>
+            <a class="btn btn-brand" th:href="@{/entrenador/clientes/nuevo}">
+                <i class="bi bi-person-plus me-1"></i> Nuevo cliente
+            </a>
+        </div>
+    </div>
+
+    <!-- Alertas -->
+    <div th:if="${ok}" class="alert alert-success d-flex align-items-center" role="alert">
+        <i class="bi bi-check-circle me-2"></i>
+        <div th:text="${ok}">OK</div>
+    </div>
+    <div th:if="${error}" class="alert alert-danger d-flex align-items-center" role="alert">
+        <i class="bi bi-exclamation-octagon me-2"></i>
+        <div th:text="${error}">Error</div>
+    </div>
+
+    <!-- Filtros -->
+    <section class="card border-0 shadow-smooth mb-3">
+        <div class="card-body">
+            <form class="row g-2 align-items-end" method="get" th:action="@{/entrenador/clientes}" role="search" aria-label="Filtros de clientes">
+                <div class="col-12 col-md-5">
+                    <label class="form-label" for="q">Buscar</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-transparent"><i class="bi bi-search"></i></span>
+                        <input type="text" class="form-control" id="q" name="q" placeholder="Nombre o usuario…" th:value="${q}">
+                    </div>
+                </div>
+
+                <div class="col-6 col-md-2">
+                    <label class="form-label" for="estado">Estado</label>
+                    <select class="form-select" id="estado" name="estado" aria-label="Estado">
+                        <option value="all" th:selected="${estado=='all' || estado == null}">Todos</option>
+                        <option value="active" th:selected="${estado=='active'}">Activos</option>
+                        <option value="hidden" th:selected="${estado=='hidden'}">Ocultos</option>
+                    </select>
+                </div>
+
+                <!-- NUEVO: filtro sexo -->
+                <div class="col-6 col-md-2">
+                    <label class="form-label" for="sexo">Sexo</label>
+                    <select class="form-select" id="sexo" name="sexo" aria-label="Sexo">
+                        <option value="all" th:selected="${sexo=='all' || sexo == null}">Todos</option>
+                        <option value="HOMBRE" th:selected="${sexo=='HOMBRE'}">Hombre</option>
+                        <option value="MUJER" th:selected="${sexo=='MUJER'}">Mujer</option>
+                        <option value="OTRO" th:selected="${sexo=='OTRO'}">Otro</option>
+                    </select>
+                </div>
+
+                <div class="col-12 col-md-3 d-flex gap-2">
+                    <button class="btn btn-brand flex-fill" type="submit">
+                        <i class="bi bi-funnel me-1"></i> Filtrar
+                    </button>
+                    <a class="btn btn-outline-brand flex-fill" th:href="@{/entrenador/clientes}">
+                        <i class="bi bi-x-circle me-1"></i> Limpiar
+                    </a>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <!-- Tabla -->
+    <section class="card border-0 shadow-smooth">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0" id="tablaClientes">
+                    <caption class="visually-hidden">Listado de clientes</caption>
+                    <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Usuario</th>
+                        <th>Objetivo</th>
+                        <th>Membresía</th>
+                        <th>Estado</th>
+                        <th class="text-end" style="width:360px">Acciones</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="c : ${clientes}">
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="avatar" aria-hidden="true">
+                                    <i class="bi bi-person-fill"></i>
+                                </span>
+
+                                <div class="d-flex flex-column">
+                                    <span class="fw-semibold" th:text="${c.nombre}">Nombre</span>
+                                    <span th:if="${c.destacado != null and c.destacado}"
+                                          class="text-warning small d-inline-flex align-items-center">
+                                        <i class="bi bi-star-fill me-1"></i> Destacado
+                                    </span>
+                                </div>
+                            </div>
+                        </td>
+
+                        <td class="text-muted-2" th:text="${c.username}">usuario</td>
+
+                        <td>
+                            <span class="badge badge-soft"
+                                  th:text="${c.objetivo != null and !#strings.isEmpty(c.objetivo) ? c.objetivo : '—'}">—</span>
+                        </td>
+
+                        <!-- Membresía -->
+                        <td>
+                            <span class="badge rounded-pill" th:classappend="${c.cssEstadoMembresia}">
+                                <i class="bi"
+                                   th:classappend="${
+                                      c.estadoMembresia == 'Vencida' ? ' bi-exclamation-triangle-fill me-1' :
+                                      (c.estadoMembresia == 'Por vencer' ? ' bi-clock-fill me-1' : ' bi-credit-card me-1')
+                                   }"></i>
+                                <span th:text="${c.estadoMembresia}">Membresía</span>
+                            </span>
+                        </td>
+
+                        <!-- Estado -->
+                        <td>
+                            <span class="badge rounded-pill"
+                                  th:classappend="${c.activo == null or c.activo} ? ' text-bg-success' : ' text-bg-warning'">
+                                <i class="bi me-1"
+                                   th:classappend="${c.activo == null or c.activo} ? 'bi-check-circle' : 'bi-eye-slash'"></i>
+                                <span th:text="${c.activo == null or c.activo ? 'Activo' : 'Oculto'}">Activo</span>
+                            </span>
+                        </td>
+
+                        <td class="text-end">
+                            <div class="d-flex flex-wrap justify-content-end gap-2">
+
+                                <!-- NUEVO: Destacado toggle -->
+                                <form th:action="@{|/entrenador/clientes/${c.id}/destacado/toggle|}" method="post" class="m-0">
+                                    <input type="hidden" th:if="${_csrf}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                    <button type="submit"
+                                            class="btn btn-sm"
+                                            th:classappend="${c.destacado != null and c.destacado} ? ' btn-warning' : ' btn-outline-warning'">
+                                        <i class="bi me-1" th:classappend="${c.destacado != null and c.destacado} ? 'bi-star-fill' : 'bi-star'"></i>
+                                        <span th:text="${c.destacado != null and c.destacado} ? 'Quitar' : 'Destacar'">Destacar</span>
+                                    </button>
+                                </form>
+
+                                <a class="btn btn-sm btn-outline-secondary" th:href="@{|/entrenador/clientes/${c.id}|}">
+                                    <i class="bi bi-eye me-1"></i> Detalle
+                                </a>
+
+                                <a class="btn btn-sm btn-outline-secondary" th:href="@{|/entrenador/clientes/${c.id}/editar|}">
+                                    <i class="bi bi-pencil me-1"></i> Editar
+                                </a>
+
+                                <!-- Ocultar -->
+                                <form th:if="${c.activo == null or c.activo}"
+                                      th:action="@{|/entrenador/clientes/${c.id}/eliminar|}" method="post"
+                                      onsubmit="return confirm('¿Ocultar cliente?')" class="m-0">
+                                    <input type="hidden" th:if="${_csrf}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                    <button class="btn btn-sm btn-outline-danger" type="submit">
+                                        <i class="bi bi-eye-slash me-1"></i> Ocultar
+                                    </button>
+                                </form>
+
+                                <!-- Restaurar -->
+                                <form th:if="${c.activo != null and !c.activo}"
+                                      th:action="@{|/entrenador/clientes/${c.id}/restaurar|}" method="post"
+                                      onsubmit="return confirm('¿Restaurar cliente?')" class="m-0">
+                                    <input type="hidden" th:if="${_csrf}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                    <button class="btn btn-sm btn-outline-success" type="submit">
+                                        <i class="bi bi-eye me-1"></i> Restaurar
+                                    </button>
+                                </form>
+
+                            </div>
+                        </td>
+                    </tr>
+
+                    <tr th:if="${clientes == null or #lists.isEmpty(clientes)}">
+                        <td colspan="6" class="text-center py-5 text-muted-2">
+                            <i class="bi bi-info-circle me-1"></i> No hay clientes para mostrar. Crea uno nuevo o ajusta los filtros.
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Paginación (si usas page) -->
+        <div class="card-footer d-flex justify-content-between align-items-center" th:if="${page != null}">
+            <small class="text-muted-2">
+                Página <span th:text="${page.number + 1}">1</span> de <span th:text="${page.totalPages}">1</span>
+            </small>
+            <div class="btn-group">
+                <a class="btn btn-outline-secondary btn-sm"
+                   th:classappend="${page.first} ? ' disabled'"
+                   th:href="@{|/entrenador/clientes?page=${0}&q=${q}&estado=${estado}&sexo=${sexo}|}">
+                    <i class="bi bi-chevron-double-left"></i>
+                </a>
+                <a class="btn btn-outline-secondary btn-sm"
+                   th:classappend="${page.first} ? ' disabled'"
+                   th:href="@{|/entrenador/clientes?page=${page.number - 1}&q=${q}&estado=${estado}&sexo=${sexo}|}">
+                    <i class="bi bi-chevron-left"></i>
+                </a>
+                <a class="btn btn-outline-secondary btn-sm"
+                   th:classappend="${page.last} ? ' disabled'"
+                   th:href="@{|/entrenador/clientes?page=${page.number + 1}&q=${q}&estado=${estado}&sexo=${sexo}|}">
+                    <i class="bi bi-chevron-right"></i>
+                </a>
+                <a class="btn btn-outline-secondary btn-sm"
+                   th:classappend="${page.last} ? ' disabled'"
+                   th:href="@{|/entrenador/clientes?page=${page.totalPages - 1}&q=${q}&estado=${estado}&sexo=${sexo}|}">
+                    <i class="bi bi-chevron-double-right"></i>
+                </a>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const btnPrint = document.getElementById('btnPrint');
+      const btnExport = document.getElementById('btnExport');
+      const tabla = document.getElementById('tablaClientes');
+
+      btnPrint?.addEventListener('click', () => window.print());
+
+      btnExport?.addEventListener('click', () => {
+        if (!tabla) return;
+        const rows = Array.from(tabla.querySelectorAll('tr'));
+        const csv = rows.map(row => {
+          const cells = Array.from(row.querySelectorAll('th,td')).slice(0, 6).map(cell => {
+            const text = cell.innerText.replace(/\s+/g, ' ').trim();
+            return `"${text.replace(/"/g, '""')}"`;
+          });
+          return cells.join(',');
+        }).join('\n');
+
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'clientes.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      });
+    });
+</script>
+
+<style>
+    .text-muted-2{ color: var(--muted); }
+
+    .avatar{
+      width:36px; height:36px;
+      border-radius:50%;
+      display:inline-flex; align-items:center; justify-content:center;
+      background: var(--bs-gray-200,#e9ecef);
+      color: var(--bs-gray-700,#495057);
+      box-shadow: 0 1px 2px rgba(0,0,0,.06);
+      flex: 0 0 36px;
+    }
+    .avatar .bi{ font-size:18px; line-height:1; }
+
+    @media print {
+      nav, footer, #btnExport, #btnPrint, .card-footer { display: none !important; }
+      .card, .table { box-shadow: none !important; }
+      body { background: #ffffff !important; color: #000 !important; }
+    }
+</style>
+</body>
+</html>
